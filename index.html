@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rumu proxy</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0a0b0f;
+  --surface: #111218;
+  --line: #24252d;
+  --line-strong: #33343e;
+  --text: #ece8de;
+  --muted: #8f8e96;
+  --faint: #6f6e76;
+  --accent: #d4b16a;
+  --accent-dim: #8c713d;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif;
+  line-height: 1.5;
+}
+
+::selection { background: #d4b16a40; }
+
+button, input, select { font: inherit; }
+
+.wrap, main, footer {
+  width: min(1100px, 92%);
+  margin: auto;
+}
+
+/* ===== ヘッダー ===== */
+header {
+  padding: 46px 0 26px;
+  border-bottom: 1px solid #3a3322;
+}
+
+.brand {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: .14em;
+  line-height: 1.2;
+}
+
+.brand span {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.brand + .subtitle { margin-top: 14px; }
+
+.subtitle {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+main { padding: 28px 0 40px; }
+
+/* ===== 検索 ===== */
+.tools {
+  display: grid;
+  grid-template-columns: 1fr 220px auto;
+  gap: 10px;
+}
+
+input[type="search"],
+input[type="text"],
+input[type="url"],
+input[type="password"],
+select {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  font-size: 14px;
+  transition: border-color .15s;
+}
+
+input::placeholder { color: var(--faint); }
+
+input[type="search"]:focus,
+input[type="text"]:focus,
+input[type="url"]:focus,
+input[type="password"]:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238f8e96' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+input[type="checkbox"] {
+  width: auto;
+  height: auto;
+  margin-right: 6px;
+  accent-color: var(--accent);
+}
+
+#favoriteFilter {
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+
+#favoriteFilter:hover { border-color: var(--accent-dim); }
+
+#favoriteFilter.active {
+  border-color: var(--accent);
+  background: #d4b16a14;
+  color: var(--accent);
+}
+
+.stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 24px 0 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: .06em;
+}
+
+#count { font-variant-numeric: tabular-nums; }
+
+/* ===== カード ===== */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.site {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color .15s;
+}
+
+.site:hover { border-color: #4a4332; }
+
+.site-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.favicon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: #171820;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.site-name {
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.favorite-button {
+  margin-left: auto;
+  flex-shrink: 0;
+  padding: 4px 6px;
+  border: none;
+  background: none;
+  color: var(--faint);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color .15s;
+}
+
+.favorite-button:hover { color: var(--accent); }
+.favorite-button.is-favorite { color: var(--accent); }
+
+.category {
+  align-self: flex-start;
+  margin-top: 14px;
+  padding: 2px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  color: #b9a574;
+  font-size: 11px;
+  letter-spacing: .06em;
+}
+
+.url {
+  margin: 10px 0 14px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.copy-button {
+  width: 100%;
+  height: 38px;
+  margin-top: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s;
+}
+
+.copy-button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.copy-button:active { background: #d4b16a14; }
+
+.copy-button.copied {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.copy-button:focus-visible,
+.favorite-button:focus-visible,
+#favoriteFilter:focus-visible,
+.admin-button:focus-visible,
+.history-copy:focus-visible,
+.history-clear:focus-visible,
+.history-toggle:focus-visible,
+#adminToggle:focus-visible,
+#backToTop:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.empty {
+  grid-column: 1 / -1;
+  padding: 44px 16px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: 8px;
+  line-height: 1.8;
+}
+
+.empty.error { color: #d99a9a; border-color: #5a3434; }
+
+.retry-button {
+  margin-top: 12px;
+  padding: 8px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.retry-button:hover { border-color: var(--accent); color: var(--accent); }
+
+/* ===== フッター ===== */
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 20px 0 36px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 12px;
+}
+
+#adminToggle {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--faint);
+  font-size: 12px;
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+}
+
+#adminToggle:hover { color: var(--accent); border-color: var(--accent-dim); }
+
+/* ===== コピー履歴 ===== */
+.history-section {
+  margin: 0 0 24px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+}
+
+.history-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+
+.history-arrow {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform .15s;
+}
+
+.history-toggle.open .history-arrow { transform: rotate(45deg); }
+
+.history-content {
+  padding: 0 16px 6px;
+  border-top: 1px solid var(--line);
+}
+
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+.history-item:first-child { border-top: none; }
+
+.history-info { min-width: 0; flex: 1; }
+
+.history-name {
+  font-size: 14px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.history-url {
+  margin-top: 4px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.history-time {
+  display: block;
+  margin-top: 4px;
+  color: var(--faint);
+  font-size: 11px;
+}
+
+.history-copy,
+.history-clear {
+  flex-shrink: 0;
+  padding: 7px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+
+.history-copy:hover,
+.history-clear:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.history-empty {
+  padding: 22px 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* ===== 管理パネル ===== */
+.admin-panel {
+  margin: 0 0 24px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.admin-panel h2 {
+  margin: 0 0 14px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: .08em;
+}
+
+.admin-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.admin-row.single { grid-template-columns: 1fr; }
+
+.admin-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-actions label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-button {
+  padding: 9px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+
+.admin-button:hover { border-color: var(--accent); color: var(--accent); }
+
+#adminSave,
+#adminLoginButton {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #15120a;
+}
+
+#adminSave:hover,
+#adminLoginButton:hover { background: #e0be7c; color: #15120a; }
+
+#adminSave:disabled { opacity: .5; cursor: default; }
+
+.admin-button.danger { border-color: #5a3434; color: #d99a9a; }
+.admin-button.danger:hover { border-color: #b46a6a; color: #f0b4b4; }
+
+.admin-msg {
+  min-height: 1.4em;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.admin-msg.error { color: #d99a9a; }
+
+.card-admin {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.card-admin .admin-button {
+  flex: 1;
+  padding: 7px 10px;
+}
+
+/* ===== 一番上に戻る ===== */
+#backToTop {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--accent);
+  cursor: pointer;
+  z-index: 9999;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: opacity .2s, transform .2s, visibility .2s, border-color .15s;
+}
+
+#backToTop svg { width: 18px; height: 18px; }
+
+#backToTop.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+#backToTop:hover { border-color: var(--accent); }
+
+/* ===== スマホ ===== */
+@media (max-width: 560px) {
+  header { padding: 32px 0 22px; }
+  .brand { font-size: 24px; }
+  .tools { grid-template-columns: 1fr; }
+  .grid { grid-template-columns: 1fr; }
+
+  .history-item { align-items: stretch; flex-direction: column; }
+  .history-copy { width: 100%; min-height: 40px; }
+  .admin-row { grid-template-columns: 1fr; }
+
+  #backToTop { right: 14px; bottom: 14px; width: 42px; height: 42px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">Rumu <span>proxies</span></div>
+    <div class="subtitle">Rumuproxiesの無断転載、無断譲渡、無断出品禁止です</div>
+    <div class="subtitle">お知らせ　プロキシの順番はオススメプロキシ順になっています　</div>
+    <div class="subtitle">提供　Rumu | 個人会社Commure (コミュア)</div>
+  </div>
+</header>
+
+<main>
+  <section class="history-section" id="historySection">
+    <div class="history-heading">
+      <button type="button" class="history-toggle" id="historyToggle" aria-expanded="false">
+        <span class="history-arrow" id="historyArrow"></span>最近コピーしたサイト
+      </button>
+      <button type="button" class="history-clear" id="historyClear">履歴を削除</button>
+    </div>
+    <div class="history-content" id="historyContent" style="display:none">
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </section>
+
+  <section class="admin-panel" id="adminPanel" hidden>
+    <h2>管理</h2>
+
+    <div id="adminLogin">
+      <div class="admin-row single">
+        <input id="adminPassword" type="password" placeholder="管理パスワード"
+          autocomplete="current-password" aria-label="管理パスワード">
+      </div>
+      <div class="admin-actions">
+        <button type="button" class="admin-button" id="adminLoginButton">ログイン</button>
+      </div>
+    </div>
+
+    <div id="adminEditor" hidden>
+      <div class="admin-row">
+        <input id="adminName" type="text" placeholder="サイト名" aria-label="サイト名" maxlength="100">
+        <input id="adminCategory" type="text" list="categoryList"
+          placeholder="カテゴリ" aria-label="カテゴリ" maxlength="100">
+        <datalist id="categoryList"></datalist>
+      </div>
+      <div class="admin-row single">
+        <input id="adminUrl" type="url" placeholder="https://..." aria-label="URL">
+      </div>
+      <div class="admin-actions">
+        <button type="button" class="admin-button" id="adminSave">追加</button>
+        <button type="button" class="admin-button" id="adminCancel" hidden>編集をキャンセル</button>
+        <label id="adminTopLabel"><input type="checkbox" id="adminTop">先頭に追加</label>
+        <button type="button" class="admin-button danger" id="adminLogout">ログアウト</button>
+      </div>
+    </div>
+
+    <div class="admin-msg" id="adminMsg" role="status"></div>
+  </section>
+
+  <div class="tools">
+    <input id="search" type="search"
+      placeholder="サイト名・URLで検索..."
+      aria-label="サイトを検索">
+    <select id="category" aria-label="カテゴリで絞り込む">
+      <option value="">すべてのカテゴリ</option>
+    </select>
+    <button id="favoriteFilter" type="button">お気に入りのみ</button>
+  </div>
+
+  <div class="stats">
+    <span>サイト一覧</span>
+    <span id="count"></span>
+  </div>
+
+  <div class="grid" id="sites"></div>
+</main>
+
+<footer>Rumu proxies — by.Rumu | 個人会社Commure (コミュア)<button id="adminToggle" type="button">管理</button></footer>
+
+<button id="backToTop" type="button" aria-label="一番上に戻る" title="一番上に戻る"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M10 16V4M4.5 9.5L10 4l5.5 5.5"/></svg></button>
+
+<script>
+/* ---------- API ---------- */
+// 同じオリジンのバックエンド(app.py)を呼ぶ
+const SITES_URL = "/api/sites";
+const ADMIN_URL = "/api/admin";
+
+/* ---------- localStorage の安全ラッパー ---------- */
+const store = {
+  get(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? fallback : v;
+    } catch {
+      return fallback;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+};
+
+/* ---------- 状態 ---------- */
+let allSites = [];
+let favoritesOnly = false;
+
+const FAVORITE_KEY = "rumuFavoriteSites";
+const favorites = (() => {
+  try {
+    const saved = JSON.parse(store.get(FAVORITE_KEY, "[]"));
+    return new Set(Array.isArray(saved) ? saved : []);
+  } catch {
+    return new Set();
+  }
+})();
+
+function saveFavorites() {
+  store.set(FAVORITE_KEY, JSON.stringify([...favorites]));
+}
+
+/* ---------- DOM ---------- */
+const search = document.getElementById("search");
+const category = document.getElementById("category");
+const container = document.getElementById("sites");
+const count = document.getElementById("count");
+const favoriteFilter = document.getElementById("favoriteFilter");
+
+/* ---------- サイト一覧の取得 ---------- */
+async function fetchSites() {
+  const res = await fetch(SITES_URL, { headers: { Accept: "application/json" } });
+
+  if (!res.ok) {
+    const detail = await res.text().catch(() => "");
+    throw new Error(`HTTP ${res.status} ${detail}`.trim());
+  }
+
+  const rows = await res.json();
+  if (!Array.isArray(rows)) throw new Error("不正なレスポンスです");
+  return rows;
+}
+
+function showMessage(text, isError = false, withRetry = false) {
+  container.replaceChildren();
+
+  const box = document.createElement("div");
+  box.className = "empty" + (isError ? " error" : "");
+  box.textContent = text;
+
+  if (withRetry) {
+    box.appendChild(document.createElement("br"));
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.className = "retry-button";
+    retry.textContent = "再読み込み";
+    retry.addEventListener("click", loadSites);
+    box.appendChild(retry);
+  }
+
+  container.appendChild(box);
+}
+
+function fillCategories() {
+  const current = category.value;
+  category.replaceChildren();
+
+  const all = document.createElement("option");
+  all.value = "";
+  all.textContent = "すべてのカテゴリ";
+  category.appendChild(all);
+
+  [...new Set(allSites.map(site => site.category))].forEach(name => {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    category.appendChild(option);
+  });
+
+  category.value = current;
+
+  const datalist = document.getElementById("categoryList");
+  datalist.replaceChildren();
+  [...new Set(allSites.map(site => site.category))].forEach(name => {
+    const option = document.createElement("option");
+    option.value = name;
+    datalist.appendChild(option);
+  });
+}
+
+async function loadSites() {
+  count.textContent = "";
+  showMessage("読み込み中...");
+
+  try {
+    allSites = await fetchSites();
+    fillCategories();
+    render();
+  } catch (error) {
+    console.error("サイト一覧の取得に失敗:", error);
+    count.textContent = "";
+    showMessage(
+      "サイト一覧を取得できませんでした。通信状況やサーバーの状態を確認してください。",
+      true,
+      true
+    );
+  }
+}
+
+/* ---------- URLコピー ---------- */
+async function copyUrl(url, name, button) {
+  const success = await copyToClipboard(url);
+
+  if (success) {
+    button.textContent = "コピーしました";
+    button.classList.add("copied");
+    addHistory(url, name);
+  } else {
+    button.textContent = "URLを選択してコピー";
+    const urlElement = button.previousElementSibling;
+
+    if (urlElement) {
+      const range = document.createRange();
+      range.selectNodeContents(urlElement);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  }
+
+  window.setTimeout(() => {
+    button.textContent = "URLをコピー";
+    button.classList.remove("copied");
+  }, 2200);
+}
+
+async function copyToClipboard(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.left = "-9999px";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand("copy");
+    textarea.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+/* ---------- 一覧描画 ---------- */
+function render() {
+  const keyword = search.value.trim().toLowerCase();
+  const selected = category.value;
+
+  const filtered = allSites.filter(site => {
+    const searchable = `${site.name} ${site.category} ${site.url}`.toLowerCase();
+
+    return searchable.includes(keyword) &&
+      (!selected || site.category === selected) &&
+      (!favoritesOnly || favorites.has(site.url));
+  });
+
+  container.replaceChildren();
+
+  count.textContent = favoritesOnly
+    ? `${filtered.length} 件表示 / お気に入り ${favorites.size} 件`
+    : `${filtered.length} 件表示 / 全 ${allSites.length} 件`;
+
+  if (!filtered.length) {
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = favoritesOnly
+      ? "お気に入りに登録したサイトはありません。"
+      : "一致するサイトが見つかりませんでした。";
+    container.appendChild(empty);
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+
+  filtered.forEach(site => {
+    const card = document.createElement("div");
+    card.className = "site";
+
+    const top = document.createElement("div");
+    top.className = "site-top";
+
+    const icon = document.createElement("div");
+    icon.className = "favicon";
+    icon.textContent = (Array.from(site.name)[0] || "?").toUpperCase();
+
+    const title = document.createElement("div");
+    title.className = "site-name";
+    title.textContent = site.name;
+
+    const favButton = document.createElement("button");
+    favButton.type = "button";
+    favButton.className = "favorite-button";
+
+    const updateFav = () => {
+      const active = favorites.has(site.url);
+      favButton.textContent = active ? "★" : "☆";
+      favButton.classList.toggle("is-favorite", active);
+      favButton.title = active ? "お気に入りから削除" : "お気に入りに追加";
+      favButton.setAttribute("aria-pressed", String(active));
+      favButton.setAttribute("aria-label", favButton.title);
+    };
+    updateFav();
+
+    favButton.addEventListener("click", () => {
+      if (favorites.has(site.url)) {
+        favorites.delete(site.url);
+      } else {
+        favorites.add(site.url);
+      }
+      saveFavorites();
+
+      // お気に入りのみ表示中は一覧が変わるので再描画、それ以外はボタンだけ更新
+      if (favoritesOnly) render();
+      else updateFav();
+    });
+
+    top.append(icon, title, favButton);
+
+    const badge = document.createElement("div");
+    badge.className = "category";
+    badge.textContent = site.category;
+
+    const urlText = document.createElement("div");
+    urlText.className = "url";
+    urlText.textContent = site.url;
+
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.className = "copy-button";
+    copyButton.textContent = "URLをコピー";
+    copyButton.addEventListener("click", () => {
+      copyUrl(site.url, site.name, copyButton);
+    });
+
+    card.append(top, badge, urlText, copyButton);
+
+    if (adminPassword) {
+      const adminBar = document.createElement("div");
+      adminBar.className = "card-admin";
+
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "admin-button";
+      editButton.textContent = "編集";
+      editButton.addEventListener("click", () => startEdit(site));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "admin-button danger";
+      deleteButton.textContent = "削除";
+      deleteButton.addEventListener("click", () => deleteSite(site));
+
+      adminBar.append(editButton, deleteButton);
+      card.appendChild(adminBar);
+    }
+
+    fragment.appendChild(card);
+  });
+
+  container.appendChild(fragment);
+}
+
+search.addEventListener("input", render);
+category.addEventListener("change", render);
+
+favoriteFilter.addEventListener("click", () => {
+  favoritesOnly = !favoritesOnly;
+  favoriteFilter.classList.toggle("active", favoritesOnly);
+  favoriteFilter.textContent = favoritesOnly ? "すべて表示" : "お気に入りのみ";
+  render();
+});
+
+/* ---------- コピー履歴 ---------- */
+const HISTORY_KEY = "rumuRecentlyCopiedSites";
+const COLLAPSE_KEY = "rumuHistoryCollapsed";
+const MAX_HISTORY = 20;
+
+const historyList = document.getElementById("historyList");
+const historyContent = document.getElementById("historyContent");
+const historyToggle = document.getElementById("historyToggle");
+const historyArrow = document.getElementById("historyArrow");
+const historyClear = document.getElementById("historyClear");
+
+let historyCollapsed = store.get(COLLAPSE_KEY, "true") !== "false";
+
+function applyCollapse() {
+  historyContent.style.display = historyCollapsed ? "none" : "block";
+  historyToggle.classList.toggle("open", !historyCollapsed);
+  historyToggle.setAttribute("aria-expanded", String(!historyCollapsed));
+}
+
+historyToggle.addEventListener("click", () => {
+  historyCollapsed = !historyCollapsed;
+  store.set(COLLAPSE_KEY, String(historyCollapsed));
+  applyCollapse();
+});
+
+function getHistory() {
+  try {
+    const data = JSON.parse(store.get(HISTORY_KEY, "[]"));
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
+
+function addHistory(url, name) {
+  const items = getHistory().filter(item => item.url !== url);
+  items.unshift({ url, name: name || url, time: Date.now() });
+  store.set(HISTORY_KEY, JSON.stringify(items.slice(0, MAX_HISTORY)));
+  renderHistory();
+}
+
+function renderHistory() {
+  const items = getHistory();
+  historyList.replaceChildren();
+
+  if (!items.length) {
+    const empty = document.createElement("div");
+    empty.className = "history-empty";
+    empty.textContent = "まだコピーしたサイトはありません。";
+    historyList.appendChild(empty);
+    return;
+  }
+
+  items.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "history-item";
+
+    const info = document.createElement("div");
+    info.className = "history-info";
+
+    const name = document.createElement("div");
+    name.className = "history-name";
+    name.textContent = item.name;
+
+    const url = document.createElement("div");
+    url.className = "history-url";
+    url.textContent = item.url;
+
+    const time = document.createElement("div");
+    time.className = "history-time";
+    time.textContent = new Date(item.time).toLocaleString("ja-JP");
+
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.className = "history-copy";
+    copyButton.textContent = "再コピー";
+
+    copyButton.addEventListener("click", async () => {
+      const success = await copyToClipboard(item.url);
+
+      if (success) {
+        addHistory(item.url, item.name);
+        return; // 再描画されるためボタン表示の復元は不要
+      }
+
+      copyButton.textContent = "コピーできませんでした";
+      setTimeout(() => { copyButton.textContent = "再コピー"; }, 1800);
+    });
+
+    info.append(name, url, time);
+    row.append(info, copyButton);
+    historyList.appendChild(row);
+  });
+}
+
+historyClear.addEventListener("click", () => {
+  if (!confirm("コピー履歴をすべて削除しますか？")) return;
+  store.set(HISTORY_KEY, "[]");
+  renderHistory();
+});
+
+/* ---------- 一番上に戻る ---------- */
+(() => {
+  const button = document.getElementById("backToTop");
+
+  window.addEventListener("scroll", () => {
+    button.classList.toggle("show", window.scrollY > 300);
+  }, { passive: true });
+
+  button.addEventListener("click", () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+})();
+
+/* ---------- 管理機能(/api/admin 経由) ---------- */
+// パスワードはメモリ上にだけ保持し、localStorageなどには保存しない
+let adminPassword = null;
+let editingId = null;
+
+const adminPanel = document.getElementById("adminPanel");
+const adminLogin = document.getElementById("adminLogin");
+const adminEditor = document.getElementById("adminEditor");
+const adminPasswordInput = document.getElementById("adminPassword");
+const adminName = document.getElementById("adminName");
+const adminCategory = document.getElementById("adminCategory");
+const adminUrl = document.getElementById("adminUrl");
+const adminTop = document.getElementById("adminTop");
+const adminTopLabel = document.getElementById("adminTopLabel");
+const adminSave = document.getElementById("adminSave");
+const adminCancel = document.getElementById("adminCancel");
+const adminMsg = document.getElementById("adminMsg");
+
+function setAdminMsg(text, isError = false) {
+  adminMsg.textContent = text;
+  adminMsg.classList.toggle("error", isError);
+}
+
+async function adminCall(action, payload = {}, password = adminPassword) {
+  const res = await fetch(ADMIN_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, password, ...payload })
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const error = new Error(data.error || `HTTP ${res.status}`);
+    error.status = res.status;
+    throw error;
+  }
+  return data;
+}
+
+function resetForm() {
+  editingId = null;
+  adminName.value = "";
+  adminCategory.value = "";
+  adminUrl.value = "";
+  adminTop.checked = false;
+  adminTopLabel.hidden = false;
+  adminSave.textContent = "追加";
+  adminCancel.hidden = true;
+}
+
+function startEdit(site) {
+  editingId = site.id;
+  adminName.value = site.name;
+  adminCategory.value = site.category;
+  adminUrl.value = site.url;
+  adminTopLabel.hidden = true;
+  adminSave.textContent = "更新";
+  adminCancel.hidden = false;
+  setAdminMsg(`「${site.name}」を編集中です。`);
+  adminPanel.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+async function deleteSite(site) {
+  if (!confirm(`「${site.name}」を削除しますか？\n${site.url}`)) return;
+
+  try {
+    await adminCall("delete", { id: site.id });
+    setAdminMsg("削除しました。");
+    await loadSites();
+  } catch (error) {
+    setAdminMsg(`削除に失敗: ${error.message}`, true);
+  }
+}
+
+async function saveSite() {
+  const payload = {
+    name: adminName.value.trim(),
+    category: adminCategory.value.trim(),
+    url: adminUrl.value.trim()
+  };
+
+  if (!payload.name || !payload.category || !payload.url) {
+    setAdminMsg("サイト名・カテゴリ・URLをすべて入力してください。", true);
+    return;
+  }
+
+  adminSave.disabled = true;
+
+  try {
+    if (editingId !== null) {
+      const before = allSites.find(site => site.id === editingId);
+      const { site: updated } = await adminCall("update", { id: editingId, ...payload });
+
+      // URLが変わったら、お気に入りも新しいURLへ引き継ぐ
+      if (before && updated && before.url !== updated.url && favorites.has(before.url)) {
+        favorites.delete(before.url);
+        favorites.add(updated.url);
+        saveFavorites();
+      }
+      setAdminMsg("更新しました。");
+    } else {
+      await adminCall("add", {
+        ...payload,
+        position: adminTop.checked ? "top" : "end"
+      });
+      setAdminMsg("追加しました。");
+    }
+
+    resetForm();
+    await loadSites();
+  } catch (error) {
+    if (error.status === 401) {
+      logoutAdmin();
+      setAdminMsg("パスワードが無効になりました。もう一度ログインしてください。", true);
+    } else {
+      setAdminMsg(`保存に失敗: ${error.message}`, true);
+    }
+  } finally {
+    adminSave.disabled = false;
+  }
+}
+
+async function loginAdmin() {
+  const password = adminPasswordInput.value;
+  if (!password) {
+    setAdminMsg("パスワードを入力してください。", true);
+    return;
+  }
+
+  try {
+    await adminCall("verify", {}, password);
+    adminPassword = password;
+    adminPasswordInput.value = "";
+    adminLogin.hidden = true;
+    adminEditor.hidden = false;
+    setAdminMsg("ログインしました。");
+    render();
+  } catch (error) {
+    setAdminMsg(error.status === 401 ? "パスワードが違います。" : `ログインに失敗: ${error.message}`, true);
+  }
+}
+
+function logoutAdmin() {
+  adminPassword = null;
+  resetForm();
+  adminLogin.hidden = false;
+  adminEditor.hidden = true;
+  setAdminMsg("");
+  render();
+}
+
+document.getElementById("adminToggle").addEventListener("click", () => {
+  adminPanel.hidden = !adminPanel.hidden;
+  if (!adminPanel.hidden && !adminPassword) adminPasswordInput.focus();
+});
+
+document.getElementById("adminLoginButton").addEventListener("click", loginAdmin);
+adminPasswordInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") loginAdmin();
+});
+document.getElementById("adminLogout").addEventListener("click", logoutAdmin);
+adminSave.addEventListener("click", saveSite);
+adminCancel.addEventListener("click", () => {
+  resetForm();
+  setAdminMsg("");
+});
+
+/* ---------- 起動 ---------- */
+applyCollapse();
+renderHistory();
+loadSites();
+</script>
+</body>
+</html>
