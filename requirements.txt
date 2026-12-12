@@ -2,3 +2,4 @@ dotenv
 flask
 supabase
 flask-sec-fetch-csrf
+gunicorn
