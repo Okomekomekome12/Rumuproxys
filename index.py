@@ -1,12 +1,12 @@
-from flask import Flask , jsonify , render_template
-from dotenv import load_dotenv
+from flask import Flask , jsonify , render_template , request
 import os
 from supabase import create_client
+from flask_sec_fetch_csrf import SecFetchCSRF
 app = Flask(__name__)
-load_dotenv()
 db = create_client(os.environ["supabase_url"], os.environ["supabase_secret_key"])
 admin_pass = os.environ["admin_pass"]
 COLUMNS = "id,name,category,url"
+csrf = SecFetchCSRF(app)
 
 @app.route("/", methods=["GET"])
 def root():
@@ -14,7 +14,8 @@ def root():
 
 @app.get("/api/sites")
 def list_sites():
-    rows, start = [], 0
+    rows = []
+    start = 0
     while True:
         chunk = (db.table("sites")
                  .select(COLUMNS)
@@ -29,6 +30,12 @@ def list_sites():
             return jsonify(rows)
         start += 1000
 
+@app.route("/alive" , methods=["POST"])
+def alive():
+    return 200
+@app.route("/admin/pass" , methods=["POST"])
+def check_admin():
+    admin_pass_from_site = request.headers.get()
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8080))
