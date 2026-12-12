@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rumu proies</title>
+<title>Rumu proxy</title>
 <style>
 :root {
   color-scheme: dark;
@@ -273,6 +273,7 @@ input[type="checkbox"] {
 .history-clear:focus-visible,
 .history-toggle:focus-visible,
 #adminToggle:focus-visible,
+#requestToggle:focus-visible,
 #backToTop:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -315,6 +316,7 @@ footer {
   font-size: 12px;
 }
 
+#requestToggle,
 #adminToggle {
   padding: 4px 10px;
   border: 1px solid var(--line);
@@ -326,7 +328,10 @@ footer {
   transition: color .15s, border-color .15s;
 }
 
+#requestToggle:hover,
 #adminToggle:hover { color: var(--accent); border-color: var(--accent-dim); }
+
+.footer-buttons { display: flex; gap: 8px; }
 
 /* ===== コピー履歴 ===== */
 .history-section {
@@ -526,6 +531,46 @@ footer {
   padding: 7px 10px;
 }
 
+/* ===== 追加リクエスト ===== */
+.req-head {
+  margin: 18px 0 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.req-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.req-info { flex: 1; min-width: 0; }
+
+.req-title { color: var(--text); font-size: 14px; }
+
+.req-url {
+  margin-top: 2px;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.req-empty { padding: 10px 0; color: var(--faint); font-size: 13px; }
+
+#requestSend {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #15120a;
+}
+
+#requestSend:hover { background: #e0be7c; color: #15120a; }
+#requestSend:disabled { opacity: .5; cursor: default; }
+
 /* ===== 一番上に戻る ===== */
 #backToTop {
   position: fixed;
@@ -579,7 +624,7 @@ footer {
     <div class="brand">Rumu <span>proxies</span></div>
     <div class="subtitle">Rumuproxiesの無断転載、無断譲渡、無断出品禁止です</div>
     <div class="subtitle">お知らせ　プロキシの順番はオススメプロキシ順になっています　</div>
-    <div class="subtitle">create by Rumu 終了 古米 MGA 岸田 suzusora | komai_team</div>
+    <div class="subtitle">Create by Rumu 古古古古米 終了　岸田　MGA Suzusora | Komai_team </div>
   </div>
 </header>
 
@@ -594,6 +639,22 @@ footer {
     <div class="history-content" id="historyContent" style="display:none">
       <div class="history-list" id="historyList"></div>
     </div>
+  </section>
+
+  <section class="admin-panel" id="requestPanel" hidden>
+    <h2>サイトの追加リクエスト</h2>
+    <div class="admin-row">
+      <input id="requestName" type="text" placeholder="サイト名" aria-label="サイト名" maxlength="100">
+      <input id="requestCategory" type="text" list="categoryList"
+        placeholder="カテゴリ" aria-label="カテゴリ" maxlength="100">
+    </div>
+    <div class="admin-row single">
+      <input id="requestUrl" type="url" placeholder="https://..." aria-label="URL">
+    </div>
+    <div class="admin-actions">
+      <button type="button" class="admin-button" id="requestSend">送信</button>
+    </div>
+    <div class="admin-msg" id="requestMsg" role="status"></div>
   </section>
 
   <section class="admin-panel" id="adminPanel" hidden>
@@ -625,6 +686,9 @@ footer {
         <label id="adminTopLabel"><input type="checkbox" id="adminTop">先頭に追加</label>
         <button type="button" class="admin-button danger" id="adminLogout">ログアウト</button>
       </div>
+
+      <div class="req-head">追加リクエスト</div>
+      <div id="requestList"></div>
     </div>
 
     <div class="admin-msg" id="adminMsg" role="status"></div>
@@ -648,7 +712,7 @@ footer {
   <div class="grid" id="sites"></div>
 </main>
 
-<footer>Rumu proxies — by.Rumu・古古古古米・終　了<button id="adminToggle" type="button">管理</button></footer>
+<footer>Rumu proxies — by.Rumu | 個人会社Commure (コミュア)<span class="footer-buttons"><button id="requestToggle" type="button">リクエスト</button><button id="adminToggle" type="button">管理</button></span></footer>
 
 <button id="backToTop" type="button" aria-label="一番上に戻る" title="一番上に戻る"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"><path d="M10 16V4M4.5 9.5L10 4l5.5 5.5"/></svg></button>
 
@@ -1214,6 +1278,7 @@ async function loginAdmin() {
     adminEditor.hidden = false;
     setAdminMsg("ログインしました。");
     render();
+    loadRequests();
   } catch (error) {
     setAdminMsg(error.status === 401 ? "パスワードが違います。" : `ログインに失敗: ${error.message}`, true);
   }
@@ -1224,6 +1289,7 @@ function logoutAdmin() {
   resetForm();
   adminLogin.hidden = false;
   adminEditor.hidden = true;
+  requestList.replaceChildren();
   setAdminMsg("");
   render();
 }
@@ -1243,6 +1309,121 @@ adminCancel.addEventListener("click", () => {
   resetForm();
   setAdminMsg("");
 });
+
+/* ---------- 追加リクエスト(誰でも送れる / 管理者が承認) ---------- */
+const requestPanel = document.getElementById("requestPanel");
+const requestName = document.getElementById("requestName");
+const requestCategory = document.getElementById("requestCategory");
+const requestUrl = document.getElementById("requestUrl");
+const requestSend = document.getElementById("requestSend");
+const requestMsg = document.getElementById("requestMsg");
+const requestList = document.getElementById("requestList");
+
+function setRequestMsg(text, isError = false) {
+  requestMsg.textContent = text;
+  requestMsg.classList.toggle("error", isError);
+}
+
+async function sendRequest() {
+  const payload = {
+    name: requestName.value.trim(),
+    category: requestCategory.value.trim(),
+    url: requestUrl.value.trim()
+  };
+
+  if (!payload.name || !payload.category || !payload.url) {
+    setRequestMsg("サイト名・カテゴリ・URLをすべて入力してください。", true);
+    return;
+  }
+
+  requestSend.disabled = true;
+
+  try {
+    const res = await fetch("/api/request", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+    requestName.value = "";
+    requestCategory.value = "";
+    requestUrl.value = "";
+    setRequestMsg("送信しました。管理者が確認します。");
+  } catch (error) {
+    setRequestMsg(`送信に失敗: ${error.message}`, true);
+  } finally {
+    requestSend.disabled = false;
+  }
+}
+
+function makeButton(label, onClick, danger = false) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = danger ? "admin-button danger" : "admin-button";
+  button.textContent = label;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function buildRequestItem(req) {
+  const item = document.createElement("div");
+  item.className = "req-item";
+
+  const info = document.createElement("div");
+  info.className = "req-info";
+  const title = document.createElement("div");
+  title.className = "req-title";
+  title.textContent = `${req.name}  [${req.category}]`;
+  const url = document.createElement("div");
+  url.className = "req-url";
+  url.textContent = req.url;
+  info.append(title, url);
+
+  item.append(
+    info,
+    makeButton("追加", () => resolveRequest("approve", req)),
+    makeButton("却下", () => resolveRequest("reject", req), true)
+  );
+  return item;
+}
+
+async function loadRequests() {
+  try {
+    const { requests } = await adminCall("requests");
+    requestList.replaceChildren();
+
+    if (!requests.length) {
+      const empty = document.createElement("div");
+      empty.className = "req-empty";
+      empty.textContent = "リクエストはありません。";
+      requestList.appendChild(empty);
+      return;
+    }
+    requests.forEach(req => requestList.appendChild(buildRequestItem(req)));
+  } catch (error) {
+    setAdminMsg(`リクエストの取得に失敗: ${error.message}`, true);
+  }
+}
+
+async function resolveRequest(action, req) {
+  try {
+    await adminCall(action, { id: req.id });
+    setAdminMsg(action === "approve" ? "追加しました。" : "却下しました。");
+    await loadRequests();
+    if (action === "approve") await loadSites();
+  } catch (error) {
+    setAdminMsg(`失敗: ${error.message}`, true);
+    await loadRequests();
+  }
+}
+
+document.getElementById("requestToggle").addEventListener("click", () => {
+  requestPanel.hidden = !requestPanel.hidden;
+  if (!requestPanel.hidden) requestName.focus();
+});
+requestSend.addEventListener("click", sendRequest);
 
 /* ---------- 起動 ---------- */
 applyCollapse();
