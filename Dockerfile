@@ -13,4 +13,4 @@ COPY index.py index.html ./
 RUN useradd -m appuser
 USER appuser
 
-CMD ["sh", "-c", "gunicorn app:app --bind 0.0.0.0:${PORT:-8080} --workers 1 --threads 4 --timeout 30"]
+CMD ["sh", "-c", "gunicorn index:app --bind 0.0.0.0:${PORT:-8000} --workers 1 --threads 4 --timeout 30"]
