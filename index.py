@@ -33,7 +33,7 @@ try:
     @app.route("/alive" , methods=["POST"])
     def alive():
         return "ok" , 200
-    @app.route("/admin" , methods=["POST"])
+    @app.route("/api/admin" , methods=["POST"])
     def admin_password():
         body = request.get_json(silent=True)
         if not isinstance(body, dict):
